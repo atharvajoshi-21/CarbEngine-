@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CarbEngine — Track Your Digital Carbon Footprint</title>
+  <meta name="description" content="CarbEngine helps you monitor your digital activity and internet usage to understand your carbon footprint in real-time." />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+  <!-- html2canvas + jsPDF for export -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+  <!-- App Styles -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ═══════════════════════ CUSTOM TITLE BAR ═══════════════════════ -->
+  <div id="titlebar">
+    <div class="titlebar-drag">
+      <div class="titlebar-logo">
+        <i class="bi bi-leaf"></i>
+        <span>CarbEngine</span>
+      </div>
+    </div>
+    <div class="titlebar-controls">
+      <button id="btn-minimize" class="titlebar-btn" title="Minimize">
+        <i class="bi bi-dash-lg"></i>
+      </button>
+      <button id="btn-maximize" class="titlebar-btn" title="Maximize">
+        <i class="bi bi-square"></i>
+      </button>
+      <button id="btn-close" class="titlebar-btn btn-close-win" title="Close">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════ MAIN LAYOUT ═══════════════════════ -->
+  <div id="app-container">
+
+    <!-- ──────── SIDEBAR ──────── -->
+    <nav id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">
+          <i class="bi bi-leaf"></i>
+        </div>
+        <div class="brand-text">
+          <h1>CarbEngine</h1>
+          <p>Digital Carbon Tracker</p>
+        </div>
+      </div>
+
+      <ul class="sidebar-nav">
+        <li class="nav-item active" data-section="dashboard">
+          <i class="bi bi-grid-1x2-fill"></i>
+          <span>Dashboard</span>
+        </li>
+        <li class="nav-item" data-section="monitor">
+          <i class="bi bi-activity"></i>
+          <span>Live Monitor</span>
+        </li>
+        <li class="nav-item" data-section="internet">
+          <i class="bi bi-globe2"></i>
+          <span>Internet</span>
+        </li>
+        <li class="nav-item" data-section="analytics">
+          <i class="bi bi-graph-up-arrow"></i>
+          <span>Analytics</span>
+        </li>
+        <li class="nav-item" data-section="report">
+          <i class="bi bi-file-earmark-bar-graph"></i>
+          <span>Report</span>
+        </li>
+        <li class="nav-item" data-section="settings">
+          <i class="bi bi-gear-fill"></i>
+          <span>Settings</span>
+        </li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <div class="eco-badge">
+          <i class="bi bi-tree-fill"></i>
+          <span>Go Green</span>
+        </div>
+      </div>
+    </nav>
+
+    <!-- ──────── MAIN CONTENT ──────── -->
+    <main id="main-content">
+
+      <!-- ════════════ DASHBOARD SECTION ════════════ -->
+      <section id="section-dashboard" class="content-section active">
+        <div class="section-header">
+          <div>
+            <h2>Dashboard</h2>
+            <p class="section-subtitle">Track your digital carbon footprint</p>
+          </div>
+          <div class="header-actions">
+            <div class="system-monitor-badge" id="system-monitor-badge">
+              <span class="pulse-dot"></span>
+              <span id="system-monitor-text">App-only</span>
+            </div>
+            <button id="btn-start" class="btn-primary-glow" onclick="CarbEngine.startMonitoring()">
+              <i class="bi bi-play-fill"></i> Start Monitoring
+            </button>
+            <button id="btn-stop" class="btn-secondary-outline" onclick="CarbEngine.stopMonitoring()" disabled>
+              <i class="bi bi-stop-fill"></i> Stop
+            </button>
+          </div>
+        </div>
+
+        <!-- Status Banner -->
+        <div id="status-banner" class="status-banner idle">
+          <div class="status-pulse"></div>
+          <span class="status-text">Ready to monitor</span>
+          <span class="status-time" id="session-timer">00:00:00</span>
+        </div>
+
+        <!-- Privacy Notice -->
+        <div class="privacy-notice">
+          <i class="bi bi-shield-lock-fill"></i>
+          <span>System-wide monitoring captures <strong>counts only</strong> — no key content, no screenshots, no sensitive data. All processing is 100% local.</span>
+        </div>
+
+        <!-- Quick Stats Row — Device -->
+        <div class="section-label"><i class="bi bi-cpu-fill"></i> Device Activity</div>
+        <div class="stats-grid">
+          <div class="stat-card" id="card-clicks">
+            <div class="stat-icon clicks">
+              <i class="bi bi-cursor-fill"></i>
+            </div>
+            <div class="stat-info">
+              <span class="stat-value" id="dash-clicks">0</span>
+              <span class="stat-label">Clicks</span>
+            </div>
+            <div class="stat-trend up">
+              <i class="bi bi-arrow-up-short"></i>
+            </div>
+          </div>
+
+          <div class="stat-card" id="card-keystrokes">
+            <div class="stat-icon keys">
+              <i class="bi bi-keyboard-fill"></i>
+            </div>
+            <div class="stat-info">
+              <span class="stat-value" id="dash-keystrokes">0</span>
+              <span class="stat-label">Keystrokes</span>
+            </div>
+            <div class="stat-trend up">
+              <i class="bi bi-arrow-up-short"></i>
+            </div>
+          </div>
+
+          <div class="stat-card" id="card-energy">
+            <div class="stat-icon energy">
+              <i class="bi bi-lightning-charge-fill"></i>
+            </div>
+            <div class="stat-info">
+              <span class="stat-value" id="dash-energy">0.00</span>
+              <span class="stat-label">Device Energy (Wh)</span>
+            </div>
+            <div class="stat-trend neutral">
+              <i class="bi bi-dash"></i>
+            </div>
+          </div>
+
+          <div class="stat-card" id="card-carbon">
+            <div class="stat-icon carbon">
+              <i class="bi bi-cloud-fill"></i>
+            </div>
+            <div class="stat-info">
+              <span class="stat-value" id="dash-carbon">0.00</span>
+              <span class="stat-label">Device CO₂ (g)</span>
+            </div>
+            <div class="stat-trend neutral">
+              <i class="bi bi-dash"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Stats Row — Internet -->
+        <div class="section-label"><i class="bi bi-globe2"></i> Internet Activity</div>
+        <div class="stats-grid">
+          <div class="stat-card" id="card-net-data">
+            <div class="stat-icon net-data">
+              <i class="bi bi-arrow-down-up"></i>
+            </div>
+            <div class="stat-info">
+              <span class="stat-value" id="dash-net-data">0.00</span>
+              <span class="stat-label">Data Used (MB)</span>
+            </div>
+            <div class="stat-trend up">
+              <i class="bi bi-arrow-up-short"></i>
+            </div>
+          </div>
+
+          <div class="stat-card" id="card-net-download">
+            <div class="stat-icon net-down">
+              <i class="bi bi-arrow-down-circle-fill"></i>
+            </div>
+            <div class="stat-info">
+              <span class="stat-value" id="dash-net-down">0.00</span>
+              <span class="stat-label">Download (MB)</span>
+            </div>
+            <div class="stat-trend up">
+              <i class="bi bi-arrow-up-short"></i>
+            </div>
+          </div>
+
+          <div class="stat-card" id="card-net-upload">
+            <div class="stat-icon net-up">
+              <i class="bi bi-arrow-up-circle-fill"></i>
+            </div>
+            <div class="stat-info">
+              <span class="stat-value" id="dash-net-up">0.00</span>
+              <span class="stat-label">Upload (MB)</span>
+            </div>
+            <div class="stat-trend up">
+              <i class="bi bi-arrow-up-short"></i>
+            </div>
+          </div>
+
+          <div class="stat-card" id="card-net-carbon">
+            <div class="stat-icon net-co2">
+              <i class="bi bi-cloud-haze2-fill"></i>
+            </div>
+            <div class="stat-info">
+              <span class="stat-value" id="dash-net-carbon">0.00</span>
+              <span class="stat-label">Internet CO₂ (g)</span>
+            </div>
+            <div class="stat-trend neutral">
+              <i class="bi bi-dash"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Total Carbon Banner -->
+        <div class="total-carbon-banner">
+          <div class="total-carbon-left">
+            <i class="bi bi-globe-americas"></i>
+            <div>
+              <span class="total-carbon-label">Total Carbon Footprint</span>
+              <span class="total-carbon-value" id="dash-total-carbon">0.000 g CO₂</span>
+            </div>
+          </div>
+          <div class="total-carbon-split">
+            <div class="split-item device">
+              <span class="split-icon"><i class="bi bi-cpu-fill"></i></span>
+              <span class="split-label">Device</span>
+              <span class="split-value" id="dash-split-device">0.000 g</span>
+            </div>
+            <div class="split-divider">+</div>
+            <div class="split-item internet">
+              <span class="split-icon"><i class="bi bi-globe2"></i></span>
+              <span class="split-label">Internet</span>
+              <span class="split-value" id="dash-split-internet">0.000 g</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="charts-row">
+          <div class="chart-card wide">
+            <div class="chart-header">
+              <h3>Activity Timeline</h3>
+              <div class="chart-legend">
+                <span class="legend-dot clicks"></span> Clicks
+                <span class="legend-dot keys"></span> Keys
+              </div>
+            </div>
+            <div class="chart-body">
+              <canvas id="chart-activity-timeline"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <h3>Carbon Split</h3>
+            </div>
+            <div class="chart-body doughnut-container">
+              <canvas id="chart-carbon-split"></canvas>
+              <div class="doughnut-center">
+                <span class="doughnut-value" id="carbon-split-total">0 g</span>
+                <span class="doughnut-label">Total CO₂</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ════════════ LIVE MONITOR SECTION ════════════ -->
+      <section id="section-monitor" class="content-section">
+        <div class="section-header">
+          <div>
+            <h2>Live Monitor</h2>
+            <p class="section-subtitle">Real-time activity tracking</p>
+          </div>
+          <div class="header-actions">
+            <div class="monitor-status" id="monitor-indicator">
+              <span class="pulse-dot"></span>
+              <span id="monitor-status-text">Inactive</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="monitor-grid">
+          <!-- Activity Meters -->
+          <div class="monitor-card">
+            <h3><i class="bi bi-cursor-fill"></i> Mouse Clicks</h3>
+            <div class="monitor-value" id="mon-clicks">0</div>
+            <div class="progress-bar-container">
+              <div class="progress-bar-fill clicks" id="bar-clicks" style="width: 0%"></div>
+            </div>
+            <span class="monitor-sublabel">Click intensity</span>
+          </div>
+
+          <div class="monitor-card">
+            <h3><i class="bi bi-keyboard-fill"></i> Keystrokes</h3>
+            <div class="monitor-value" id="mon-keystrokes">0</div>
+            <div class="progress-bar-container">
+              <div class="progress-bar-fill keys" id="bar-keystrokes" style="width: 0%"></div>
+            </div>
+            <span class="monitor-sublabel">Typing intensity</span>
+          </div>
+
+          <div class="monitor-card">
+            <h3><i class="bi bi-clock-fill"></i> Active Time</h3>
+            <div class="monitor-value" id="mon-active-time">00:00:00</div>
+            <div class="progress-bar-container">
+              <div class="progress-bar-fill active" id="bar-active" style="width: 0%"></div>
+            </div>
+            <span class="monitor-sublabel">Time actively working</span>
+          </div>
+
+          <div class="monitor-card">
+            <h3><i class="bi bi-moon-fill"></i> Idle Time</h3>
+            <div class="monitor-value" id="mon-idle-time">00:00:00</div>
+            <div class="progress-bar-container">
+              <div class="progress-bar-fill idle" id="bar-idle" style="width: 0%"></div>
+            </div>
+            <span class="monitor-sublabel">Energy wasted while idle</span>
+          </div>
+        </div>
+
+        <!-- Live Feed -->
+        <div class="live-feed-card">
+          <div class="chart-header">
+            <h3><i class="bi bi-broadcast"></i> Live Activity Feed</h3>
+            <span class="badge-live">LIVE</span>
+          </div>
+          <div class="live-feed" id="live-feed">
+            <div class="feed-placeholder">
+              <i class="bi bi-broadcast"></i>
+              <p>Start monitoring to see live activity</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ════════════ INTERNET SECTION ════════════ -->
+      <section id="section-internet" class="content-section">
+        <div class="section-header">
+          <div>
+            <h2><i class="bi bi-globe2" style="color: var(--net-color); margin-right: 8px;"></i>Internet Usage</h2>
+            <p class="section-subtitle">Real-time network data monitoring &amp; carbon impact</p>
+          </div>
+          <div class="header-actions">
+            <div class="monitor-status" id="net-indicator">
+              <span class="pulse-dot"></span>
+              <span id="net-status-text">Not tracking</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Disclaimer -->
+        <div class="disclaimer-banner">
+          <i class="bi bi-info-circle-fill"></i>
+          <span>Values are estimated based on average energy consumption models. Actual emissions depend on network infrastructure, data center efficiency, and regional energy sources.</span>
+        </div>
+
+        <!-- Internet Stats Grid -->
+        <div class="monitor-grid three-col">
+          <div class="monitor-card net-card">
+            <h3><i class="bi bi-arrow-down-up"></i> Total Data Used</h3>
+            <div class="monitor-value" id="inet-total-data">0.00 MB</div>
+            <div class="progress-bar-container">
+              <div class="progress-bar-fill net-total" id="bar-net-total" style="width: 0%"></div>
+            </div>
+            <span class="monitor-sublabel">Combined upload + download</span>
+          </div>
+
+          <div class="monitor-card net-card">
+            <h3><i class="bi bi-arrow-down-circle-fill"></i> Download</h3>
+            <div class="monitor-value" id="inet-download">0.00 MB</div>
+            <div class="net-speed" id="inet-down-speed">0 KB/s</div>
+            <div class="progress-bar-container">
+              <div class="progress-bar-fill net-down" id="bar-net-down" style="width: 0%"></div>
+            </div>
+            <span class="monitor-sublabel">Data received</span>
+          </div>
+
+          <div class="monitor-card net-card">
+            <h3><i class="bi bi-arrow-up-circle-fill"></i> Upload</h3>
+            <div class="monitor-value" id="inet-upload">0.00 MB</div>
+            <div class="net-speed" id="inet-up-speed">0 KB/s</div>
+            <div class="progress-bar-container">
+              <div class="progress-bar-fill net-up" id="bar-net-up" style="width: 0%"></div>
+            </div>
+            <span class="monitor-sublabel">Data sent</span>
+          </div>
+        </div>
+
+        <!-- Internet Carbon Cards -->
+        <div class="stats-grid three-col" style="margin-top: 16px;">
+          <div class="stat-card">
+            <div class="stat-icon net-energy-icon">
+              <i class="bi bi-lightning-charge-fill"></i>
+            </div>
+            <div class="stat-info">
+              <span class="stat-value" id="inet-energy">0.0000</span>
+              <span class="stat-label">Internet Energy (kWh)</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon net-co2">
+              <i class="bi bi-cloud-haze2-fill"></i>
+            </div>
+            <div class="stat-info">
+              <span class="stat-value" id="inet-carbon">0.000</span>
+              <span class="stat-label">Internet CO₂ (g)</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon net-equiv">
+              <i class="bi bi-tree-fill"></i>
+            </div>
+            <div class="stat-info">
+              <span class="stat-value" id="inet-tree-equiv">0</span>
+              <span class="stat-label">Minutes of tree absorption</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Internet Charts -->
+        <div class="charts-row">
+          <div class="chart-card wide">
+            <div class="chart-header">
+              <h3>Data Usage Over Time</h3>
+              <div class="chart-legend">
+                <span class="legend-dot net-dl"></span> Download
+                <span class="legend-dot net-ul"></span> Upload
+              </div>
+            </div>
+            <div class="chart-body">
+              <canvas id="chart-net-timeline"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <h3>Upload vs Download</h3>
+            </div>
+            <div class="chart-body doughnut-container">
+              <canvas id="chart-net-split"></canvas>
+              <div class="doughnut-center">
+                <span class="doughnut-value" id="net-split-total">0 MB</span>
+                <span class="doughnut-label">Total</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ════════════ ANALYTICS SECTION ════════════ -->
+      <section id="section-analytics" class="content-section">
+        <div class="section-header">
+          <div>
+            <h2>Analytics</h2>
+            <p class="section-subtitle">Deep insights into your digital footprint</p>
+          </div>
+        </div>
+
+        <!-- Analytics Cards -->
+        <div class="analytics-cards">
+          <div class="analytics-card">
+            <div class="analytics-icon time">
+              <i class="bi bi-hourglass-split"></i>
+            </div>
+            <div class="analytics-data">
+              <span class="analytics-value" id="an-total-time">0h 0m 0s</span>
+              <span class="analytics-label">Total Usage Time</span>
+            </div>
+          </div>
+
+          <div class="analytics-card">
+            <div class="analytics-icon ratio">
+              <i class="bi bi-pie-chart-fill"></i>
+            </div>
+            <div class="analytics-data">
+              <span class="analytics-value" id="an-ratio">0% / 0%</span>
+              <span class="analytics-label">Active / Idle Ratio</span>
+            </div>
+          </div>
+
+          <div class="analytics-card">
+            <div class="analytics-icon wh">
+              <i class="bi bi-lightning-charge-fill"></i>
+            </div>
+            <div class="analytics-data">
+              <span class="analytics-value" id="an-energy">0.000 Wh</span>
+              <span class="analytics-label">Total Energy (Device + Internet)</span>
+            </div>
+          </div>
+
+          <div class="analytics-card">
+            <div class="analytics-icon co2">
+              <i class="bi bi-cloud-haze2-fill"></i>
+            </div>
+            <div class="analytics-data">
+              <span class="analytics-value" id="an-carbon">0.000 g</span>
+              <span class="analytics-label">Total CO₂ Emitted</span>
+            </div>
+          </div>
+
+          <div class="analytics-card">
+            <div class="analytics-icon net-an">
+              <i class="bi bi-globe2"></i>
+            </div>
+            <div class="analytics-data">
+              <span class="analytics-value" id="an-net-data">0.00 MB</span>
+              <span class="analytics-label">Internet Data Used</span>
+            </div>
+          </div>
+
+          <div class="analytics-card">
+            <div class="analytics-icon net-co2-an">
+              <i class="bi bi-cloud-fill"></i>
+            </div>
+            <div class="analytics-data">
+              <span class="analytics-value" id="an-net-carbon">0.000 g</span>
+              <span class="analytics-label">Internet CO₂</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="charts-row">
+          <div class="chart-card wide">
+            <div class="chart-header">
+              <h3>Energy Consumption Over Time</h3>
+            </div>
+            <div class="chart-body">
+              <canvas id="chart-energy-timeline"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <h3>Carbon Source Split</h3>
+            </div>
+            <div class="chart-body doughnut-container">
+              <canvas id="chart-source-split"></canvas>
+              <div class="doughnut-center">
+                <span class="doughnut-value" id="source-split-pct">—</span>
+                <span class="doughnut-label">Device</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active vs Idle + Activity Distribution -->
+        <div class="charts-row">
+          <div class="chart-card">
+            <div class="chart-header">
+              <h3>Active vs Idle</h3>
+            </div>
+            <div class="chart-body doughnut-container">
+              <canvas id="chart-active-idle"></canvas>
+              <div class="doughnut-center">
+                <span class="doughnut-value" id="active-percent">0%</span>
+                <span class="doughnut-label">Active</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <h3>Activity Distribution</h3>
+            </div>
+            <div class="chart-body">
+              <canvas id="chart-activity-dist"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Session History -->
+        <div class="chart-card full-width">
+          <div class="chart-header">
+            <h3><i class="bi bi-clock-history"></i> Session History</h3>
+          </div>
+          <div class="session-history" id="session-history">
+            <div class="feed-placeholder">
+              <i class="bi bi-clock-history"></i>
+              <p>No sessions recorded yet</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ════════════ REPORT SECTION ════════════ -->
+      <section id="section-report" class="content-section">
+        <div class="section-header">
+          <div>
+            <h2>Carbon Report</h2>
+            <p class="section-subtitle">Your environmental impact summary</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn-primary-glow" onclick="CarbEngine.generateReport()">
+              <i class="bi bi-file-earmark-pdf"></i> Generate Report
+            </button>
+            <button class="btn-secondary-outline" onclick="CarbEngine.exportPDF()">
+              <i class="bi bi-download"></i> Export PDF
+            </button>
+          </div>
+        </div>
+
+        <div id="report-content">
+          <!-- Eco Score -->
+          <div class="eco-score-card">
+            <div class="eco-score-ring">
+              <svg viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="52" class="ring-bg" />
+                <circle cx="60" cy="60" r="52" class="ring-fill" id="eco-ring"
+                  stroke-dasharray="326.73"
+                  stroke-dashoffset="326.73" />
+              </svg>
+              <div class="eco-score-value">
+                <span id="eco-score">0</span>
+                <small>/100</small>
+              </div>
+            </div>
+            <div class="eco-score-info">
+              <h3>Eco Efficiency Score</h3>
+              <p id="eco-rating">Start a session to see your rating</p>
+              <div class="eco-stars" id="eco-stars">
+                <i class="bi bi-star"></i>
+                <i class="bi bi-star"></i>
+                <i class="bi bi-star"></i>
+                <i class="bi bi-star"></i>
+                <i class="bi bi-star"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Report Stats — Device -->
+          <div class="report-section-label"><i class="bi bi-cpu-fill"></i> Device Footprint</div>
+          <div class="report-stats-grid" id="report-stats-device">
+            <div class="report-stat">
+              <i class="bi bi-clock-fill"></i>
+              <div>
+                <span class="report-stat-value" id="rpt-total-time">—</span>
+                <span class="report-stat-label">Total Time</span>
+              </div>
+            </div>
+            <div class="report-stat">
+              <i class="bi bi-activity"></i>
+              <div>
+                <span class="report-stat-value" id="rpt-active-time">—</span>
+                <span class="report-stat-label">Active Time</span>
+              </div>
+            </div>
+            <div class="report-stat">
+              <i class="bi bi-moon-stars-fill"></i>
+              <div>
+                <span class="report-stat-value" id="rpt-idle-time">—</span>
+                <span class="report-stat-label">Idle Time</span>
+              </div>
+            </div>
+            <div class="report-stat">
+              <i class="bi bi-cursor-fill"></i>
+              <div>
+                <span class="report-stat-value" id="rpt-clicks">—</span>
+                <span class="report-stat-label">Total Clicks</span>
+              </div>
+            </div>
+            <div class="report-stat">
+              <i class="bi bi-keyboard-fill"></i>
+              <div>
+                <span class="report-stat-value" id="rpt-keystrokes">—</span>
+                <span class="report-stat-label">Total Keystrokes</span>
+              </div>
+            </div>
+            <div class="report-stat">
+              <i class="bi bi-lightning-charge-fill"></i>
+              <div>
+                <span class="report-stat-value" id="rpt-device-energy">—</span>
+                <span class="report-stat-label">Device Energy (Wh)</span>
+              </div>
+            </div>
+            <div class="report-stat highlight-device">
+              <i class="bi bi-cloud-fill"></i>
+              <div>
+                <span class="report-stat-value" id="rpt-device-carbon">—</span>
+                <span class="report-stat-label">Device CO₂ (g)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Report Stats — Internet -->
+          <div class="report-section-label"><i class="bi bi-globe2"></i> Internet Footprint</div>
+          <div class="report-stats-grid" id="report-stats-internet">
+            <div class="report-stat">
+              <i class="bi bi-arrow-down-up"></i>
+              <div>
+                <span class="report-stat-value" id="rpt-net-total">—</span>
+                <span class="report-stat-label">Total Data Used</span>
+              </div>
+            </div>
+            <div class="report-stat">
+              <i class="bi bi-arrow-down-circle-fill"></i>
+              <div>
+                <span class="report-stat-value" id="rpt-net-download">—</span>
+                <span class="report-stat-label">Download</span>
+              </div>
+            </div>
+            <div class="report-stat">
+              <i class="bi bi-arrow-up-circle-fill"></i>
+              <div>
+                <span class="report-stat-value" id="rpt-net-upload">—</span>
+                <span class="report-stat-label">Upload</span>
+              </div>
+            </div>
+            <div class="report-stat">
+              <i class="bi bi-lightning-charge-fill"></i>
+              <div>
+                <span class="report-stat-value" id="rpt-net-energy">—</span>
+                <span class="report-stat-label">Internet Energy (kWh)</span>
+              </div>
+            </div>
+            <div class="report-stat highlight-internet">
+              <i class="bi bi-cloud-haze2-fill"></i>
+              <div>
+                <span class="report-stat-value" id="rpt-net-carbon">—</span>
+                <span class="report-stat-label">Internet CO₂ (g)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Combined Total -->
+          <div class="report-total-card">
+            <div class="report-total-row">
+              <div class="report-total-item">
+                <span class="report-total-label">Device Carbon</span>
+                <span class="report-total-value" id="rpt-combined-device">0.000 g CO₂</span>
+              </div>
+              <span class="report-total-plus">+</span>
+              <div class="report-total-item">
+                <span class="report-total-label">Internet Carbon</span>
+                <span class="report-total-value" id="rpt-combined-internet">0.000 g CO₂</span>
+              </div>
+              <span class="report-total-equals">=</span>
+              <div class="report-total-item grand-total">
+                <span class="report-total-label">Total Carbon Footprint</span>
+                <span class="report-total-value" id="rpt-combined-total">0.000 g CO₂</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Suggestions -->
+          <div class="suggestions-card">
+            <h3><i class="bi bi-lightbulb-fill"></i> Smart Suggestions</h3>
+            <div class="suggestions-list" id="suggestions-list">
+              <div class="suggestion-item">
+                <div class="suggestion-icon good">
+                  <i class="bi bi-check-circle-fill"></i>
+                </div>
+                <div>
+                  <strong>Start monitoring</strong>
+                  <p>Begin a monitoring session to receive personalized suggestions.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ════════════ SETTINGS SECTION ════════════ -->
+      <section id="section-settings" class="content-section">
+        <div class="section-header">
+          <div>
+            <h2>Settings</h2>
+            <p class="section-subtitle">Configure your monitoring preferences</p>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <div class="settings-card">
+            <h3><i class="bi bi-cpu-fill"></i> Device Configuration</h3>
+            <div class="setting-row">
+              <label for="device-power">Device Power Consumption (Watts)</label>
+              <input type="number" id="device-power" class="setting-input" value="50" min="10" max="500" step="5" />
+            </div>
+            <div class="setting-row">
+              <label for="emission-factor">Emission Factor (g CO₂/kWh)</label>
+              <input type="number" id="emission-factor" class="setting-input" value="700" min="100" max="1500" step="10" />
+            </div>
+            <div class="setting-row">
+              <label for="idle-threshold">Idle Threshold (seconds)</label>
+              <input type="number" id="idle-threshold" class="setting-input" value="12" min="5" max="60" step="1" />
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <h3><i class="bi bi-globe2"></i> Internet Configuration</h3>
+            <div class="setting-row">
+              <label for="net-energy-factor">Energy per GB (kWh)</label>
+              <input type="number" id="net-energy-factor" class="setting-input" value="0.1" min="0.01" max="1" step="0.01" />
+            </div>
+            <div class="setting-row">
+              <label for="net-poll-interval">Network Poll Interval (ms)</label>
+              <select id="net-poll-interval" class="setting-input">
+                <option value="1000">1 second</option>
+                <option value="2000" selected>2 seconds</option>
+                <option value="5000">5 seconds</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <label>Formula</label>
+              <span class="setting-value setting-formula">CO₂ (g) ≈ Data (GB) × Energy Factor × Emission Factor</span>
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <h3><i class="bi bi-palette-fill"></i> Appearance</h3>
+            <div class="setting-row">
+              <label>Accent Color</label>
+              <div class="color-options">
+                <button class="color-btn active" data-color="green" style="--btn-color: #22c55e"></button>
+                <button class="color-btn" data-color="teal" style="--btn-color: #14b8a6"></button>
+                <button class="color-btn" data-color="blue" style="--btn-color: #3b82f6"></button>
+                <button class="color-btn" data-color="purple" style="--btn-color: #a855f7"></button>
+                <button class="color-btn" data-color="amber" style="--btn-color: #f59e0b"></button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <label>Chart Update Interval</label>
+              <select id="chart-interval" class="setting-input">
+                <option value="1000">1 second</option>
+                <option value="2000" selected>2 seconds</option>
+                <option value="5000">5 seconds</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <h3><i class="bi bi-database-fill"></i> Data Management</h3>
+            <div class="setting-row">
+              <label>Session Data</label>
+              <div class="setting-actions">
+                <button class="btn-secondary-outline sm" onclick="CarbEngine.exportSessionData()">
+                  <i class="bi bi-download"></i> Export Data
+                </button>
+                <button class="btn-danger-outline sm" onclick="CarbEngine.clearAllData()">
+                  <i class="bi bi-trash3-fill"></i> Clear All Data
+                </button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <label>Storage Used</label>
+              <span class="setting-value" id="storage-used">0 KB</span>
+            </div>
+          </div>
+
+          <div class="settings-card full-span">
+            <h3><i class="bi bi-info-circle-fill"></i> About</h3>
+            <div class="about-info">
+              <p><strong>CarbEngine</strong> v3.0.0 — System-Wide Digital Sustainability Tracker</p>
+              <p>Tracks <strong>system-wide user activity</strong> (global clicks, keystrokes, idle time) and <strong>real network usage</strong> (OS-level upload/download) to calculate your complete digital carbon footprint.</p>
+              <p class="text-muted">Uses a Python background service (pynput + psutil) for OS-level input counting and network monitoring. Falls back to app-only tracking if Python dependencies are not installed.</p>
+              <p class="text-muted">Carbon emission factor based on India's average grid emission (700 g CO₂/kWh). Internet energy: ~0.1 kWh per GB transferred.</p>
+              <p class="text-muted">🔒 <strong>Privacy:</strong> Only interaction counts are tracked — no key content, no screenshots, no sensitive data is ever stored or transmitted.</p>
+              <p class="text-muted">⚠️ All values are estimates based on average global energy consumption models. Actual emissions vary by hardware, network efficiency, and energy source.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-container"></div>
+
+  <!-- App Script -->
+  <script src="app.js"></script>
+
+</body>
+</html>
